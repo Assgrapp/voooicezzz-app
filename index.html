@@ -15,14 +15,12 @@
             --surface: #FFFFFF;
         }
 
-        /* ТЁМНАЯ ТЕМА */
         .dark-theme {
             --secondary: #1a1a1a;
             --surface: #2d2d2d;
             --text: #ffffff;
         }
 
-        /* ОСНОВНЫЕ СТИЛИ */
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             margin: 0;
@@ -30,9 +28,11 @@
             background-color: var(--secondary);
             color: var(--text);
             transition: all 0.3s ease;
+            /* Важно для мобильных */
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
         }
 
-        /* ШАПКА */
         .header {
             background: var(--primary);
             color: white;
@@ -41,6 +41,10 @@
             justify-content: space-between;
             align-items: center;
             box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            /* Фиксируем шапку на мобильных */
+            position: sticky;
+            top: 0;
+            z-index: 100;
         }
 
         .app-title {
@@ -55,18 +59,17 @@
             font-size: 24px;
             cursor: pointer;
             padding: 5px;
+            /* Улучшаем тач на мобильных */
+            min-width: 44px;
+            min-height: 44px;
         }
 
-        /* ОСНОВНОЙ КОНТЕНТ */
         .container {
             padding: 20px;
             max-width: 400px;
             margin: 0 auto;
-        }
-
-        /* ПОЛЕ ВВОДА */
-        .input-group {
-            margin-bottom: 30px;
+            /* Защита от перекрытия клавиатурой */
+            padding-bottom: 100px;
         }
 
         .text-input {
@@ -81,6 +84,8 @@
             color: var(--text);
             margin-bottom: 15px;
             box-sizing: border-box;
+            /* Улучшаем для мобильных */
+            font-size: 16px; /* Предотвращает зум в iOS */
         }
 
         .speak-btn {
@@ -93,6 +98,8 @@
             font-size: 18px;
             cursor: pointer;
             transition: background 0.3s;
+            /* Улучшаем для тача */
+            min-height: 44px;
         }
 
         .speak-btn:active {
@@ -100,7 +107,6 @@
             transform: translateY(2px);
         }
 
-        /* СЕТКА КНОПОК */
         .buttons-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -122,6 +128,9 @@
             padding: 5px;
             transition: all 0.3s;
             color: var(--text);
+            /* Улучшаем для мобильных */
+            min-height: 60px;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .grid-btn:active {
@@ -130,7 +139,6 @@
             transform: scale(0.95);
         }
 
-        /* МЕНЮ */
         .menu-page {
             display: none;
             position: fixed;
@@ -142,6 +150,13 @@
             z-index: 1000;
             padding: 20px;
             box-sizing: border-box;
+            /* Для плавной анимации на мобильных */
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
         }
 
         .menu-item {
@@ -156,6 +171,8 @@
             width: 100%;
             color: var(--text);
             transition: all 0.3s;
+            /* Улучшаем для тача */
+            min-height: 44px;
         }
 
         .menu-item:active {
@@ -169,7 +186,6 @@
             color: white;
         }
 
-        /* УВЕДОМЛЕНИЯ */
         .notification {
             position: fixed;
             top: 20px;
@@ -187,29 +203,29 @@
             from { transform: translate(-50%, -100%); opacity: 0; }
             to { transform: translate(-50%, 0); opacity: 1; }
         }
+
+        /* Стиль для состояния загрузки */
+        .loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
-    <!-- ШАПКА -->
     <div class="header">
         <div class="app-title">voooicezzz</div>
         <button class="menu-btn" onclick="openMenu()">≡</button>
     </div>
 
-    <!-- ГЛАВНЫЙ ЭКРАН -->
     <div class="container">
         <div class="input-group">
             <textarea class="text-input" placeholder="Введите текст для озвучивания..."></textarea>
             <button class="speak-btn" onclick="speakText()">🎤 ОЗВУЧИТЬ</button>
         </div>
 
-        <!-- СЕТКА ИЗ 9 КНОПОК -->
-        <div class="buttons-grid" id="buttonsGrid">
-            <!-- Кнопки будут создаваться скриптом -->
-        </div>
+        <div class="buttons-grid" id="buttonsGrid"></div>
     </div>
 
-    <!-- СТРАНИЦА МЕНЮ -->
     <div class="menu-page" id="menuPage">
         <button class="menu-item" onclick="toggleTheme()">🎨 Тема</button>
         <button class="menu-item" onclick="openVoiceSettings()">🗣️ Голос</button>
@@ -232,6 +248,9 @@
         // ИНИЦИАЛИЗАЦИЯ ТЕЛЕГРАМ
         const tg = window.Telegram.WebApp;
         
+        // Флаг для отслеживания готовности синтеза речи
+        let speechSynthesisReady = false;
+
         // ЗАГРУЗКА НАСТРОЕК
         function loadSettings() {
             const saved = localStorage.getItem('voooicezzz_settings');
@@ -255,6 +274,17 @@
             }
             appSettings.theme = theme;
             saveSettings();
+        }
+
+        // ИНИЦИАЛИЗАЦИЯ СИНТЕЗА РЕЧИ
+        function initSpeechSynthesis() {
+            if ('speechSynthesis' in window) {
+                // Ждем пока синтез речи будет готов (особенно важно для мобильных)
+                speechSynthesisReady = true;
+                showNotification('Речь готова к использованию');
+            } else {
+                showNotification('Синтез речи не поддерживается в этом браузере');
+            }
         }
 
         // СОЗДАЕМ 9 КНОПОК
@@ -291,8 +321,13 @@
             buttons[index].textContent = shortText;
         }
 
-        // ОЗВУЧИВАНИЕ ТЕКСТА
+        // ОЗВУЧИВАНИЕ ТЕКСТА (УЛУЧШЕННАЯ ВЕРСИЯ ДЛЯ МОБИЛЬНЫХ)
         function speakText(text = null) {
+            if (!speechSynthesisReady) {
+                showNotification('Синтез речи ещё не готов. Подождите...');
+                return;
+            }
+
             const textToSpeak = text || document.querySelector('.text-input').value;
             
             if (!textToSpeak.trim()) {
@@ -300,18 +335,36 @@
                 return;
             }
 
+            // Останавливаем предыдущее воспроизведение
+            window.speechSynthesis.cancel();
+
             const utterance = new SpeechSynthesisUtterance(textToSpeak);
             utterance.lang = 'ru-RU';
             utterance.rate = appSettings.voice.rate;
             utterance.pitch = appSettings.voice.pitch;
-            
+
+            // Добавляем обработчики событий для лучшего UX
+            utterance.onstart = function() {
+                showNotification('🔊 Озвучивание...');
+                document.body.classList.add('loading');
+            };
+
+            utterance.onend = function() {
+                document.body.classList.remove('loading');
+            };
+
+            utterance.onerror = function(event) {
+                console.error('Ошибка синтеза речи:', event);
+                showNotification('Ошибка воспроизведения');
+                document.body.classList.remove('loading');
+            };
+
+            // Запускаем воспроизведение
             window.speechSynthesis.speak(utterance);
-            showNotification('Озвучивание...');
         }
 
         // УВЕДОМЛЕНИЯ
         function showNotification(message) {
-            // Удаляем старое уведомление если есть
             const oldNotification = document.querySelector('.notification');
             if (oldNotification) {
                 oldNotification.remove();
@@ -417,12 +470,26 @@
             loadSettings();
             createGridButtons();
             
+            // Инициализируем синтез речи с задержкой для мобильных
+            setTimeout(() => {
+                initSpeechSynthesis();
+            }, 1000);
+            
             // Восстанавливаем сохраненные тексты кнопок
             for (let i = 0; i < 9; i++) {
                 const savedText = localStorage.getItem(`button_${i}`);
                 if (savedText) {
                     updateButtonText(i, savedText);
                 }
+            }
+        });
+
+        // Обработка видимости страницы (для паузы при сворачивании)
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                window.speechSynthesis.pause();
+            } else {
+                window.speechSynthesis.resume();
             }
         });
     </script>
